@@ -136,13 +136,14 @@ def main(argv=None):
     """Print the race report."""
     p = argparse.ArgumentParser(description="DockPilot integrity proof (M1).")
     p.add_argument("--rounds", type=int, default=100)
-    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--workers", type=int, default=8, help="processes running the race (racers stay fixed)")
     p.add_argument("--naive", action="store_true")
     args = p.parse_args(argv)
     started = time.time()
     r = run_race(args.rounds, args.workers, args.naive)
     print(f"{'NAIVE (no lock, no safety indexes)' if r['naive'] else 'DockPilot'}: {r['rounds']} rounds x "
-          f"{r['workers']} racers for D2 12:00, {time.time() - started:.1f} s")
+          f"{len(RACERS)} racers ({len({s for s, _ in RACERS})} trucks) for D2 12:00, "
+          f"{r['workers']} processes, {time.time() - started:.1f} s")
     print(f"  rounds with a double booking (M1):   {r['rounds_with_problems']}")
     print(f"  rounds with exactly one winner:      {r['one_winner_rounds']}")
     if not r["naive"]:
