@@ -1,0 +1,10 @@
+# 6A: Kailash and Arjun both late, 20 seconds apart. Both want the best slot.
+Kailash: Stuck in traffic, reaching 11:15
++20
+Arjun: Tyre fixed, reaching 11:10
++20
+Arjun: 1
+# 6B: Kailash goes quiet past his 10-minute hold, then says yes to the old offer
++300
++330
+Kailash: 1

@@ -1,8 +1,8 @@
 {
   "title": "DockPilot finds late trucks a slot they can really use, holds it safely, and hands the rest to a person",
   "lede": "A progress note in plain words. DockPilot helps a warehouse when trucks run late: it works out which unloading slots still fit, offers the best ones, and makes sure two drivers can never be given the same slot. Built on the practice data from 4 August 2026.",
-  "updated": "2026-11-28",
-  "checks_passing": 197,
+  "updated": "2026-11-29",
+  "checks_passing": 204,
   "rules_checked": 15,
   "source_changes": 0,
   "journey": [
@@ -271,6 +271,14 @@
       "what": "A driver gets at most 3 login codes in 15 minutes; a 4th request locks them out for 15 minutes. Pressing again doesn't extend it, and a code already in hand still works. Nobody can keep asking and guessing forever.",
       "where": "auth.py, settings.py",
       "commit": "0dcd4b4"
+    },
+    {
+      "id": "dp-27",
+      "name": "Break-it fixes",
+      "status": "done",
+      "what": "We broke DockPilot on purpose 9 ways. The core promise held every time; 4 bugs found in the edges are fixed with tests: a driver is always told when the warehouse is silent, a 'coordinator will call' is only said when one was told, an arrival time already in the past isn't trusted, and a driver suspended mid-chat can't book.",
+      "where": "escalations.py, bookings.py, lifecycle.py, conversation.py, auth.py",
+      "commit": ""
     }
   ],
   "choices": [
@@ -293,5 +301,5 @@
       ]
     }
   ],
-  "limits": "Honest limits today: sign-in codes go by email (Cognito), not SMS, and the chat is a local web page (no WhatsApp yet). Coordinators see hand-offs but can't mark them handled or move another truck's booking yet. A driver's own limits (\"after 12\", \"must leave by 1:30\") are read but not yet used to choose slots, and a no-show truck isn't messaged. Timings the client hasn't confirmed run on stated defaults."
+  "limits": "Honest limits today: sign-in codes go by email (Cognito), not SMS, and the chat is a local web page (no WhatsApp yet). Coordinators see hand-offs but can't mark them handled or move another truck's booking yet. A driver's own limits (\"after 12\", \"must leave by 1:30\") are read but not yet used to choose slots, and a no-show truck isn't messaged. Timings the client hasn't confirmed run on stated defaults. Gaps found by breaking it, planned next: a believable wrong time from the AI isn't cross-checked; losers in a rush can get the wrong reason; resending can renew a hold without limit (docs/11_break_it.md)."
 }

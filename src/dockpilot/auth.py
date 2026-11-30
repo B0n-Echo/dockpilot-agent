@@ -203,9 +203,15 @@ def verify_code(conn, phone, code, clock, settings=SETTINGS):
 def get_session(conn, session_id, clock):
     """Gatekeeper on every message: the session if valid, not expired and the driver still has a trip; else None."""
     row = conn.execute(
-        """SELECT ds.*, d.driver_name FROM driver_sessions ds JOIN drivers d ON d.driver_id = ds.driver_id
+        """SELECT ds.*, d.driver_name, d.driver_status FROM driver_sessions ds JOIN drivers d ON d.driver_id = ds.driver_id
            WHERE ds.session_id = ? AND ds.ended_at IS NULL""", (session_id or "",)).fetchone()
     if not row or datetime.fromisoformat(row["expires_at"]) <= clock.now():
+        return None
+    if row["driver_status"] != "ACTIVE":  # dp-27 (break 8c): suspended mid-chat -> session ends, held slots go back
+        conn.execute("UPDATE driver_sessions SET ended_at = ? WHERE session_id = ?", (to_iso(clock.now()), session_id))
+        conn.execute("UPDATE slot_holds SET hold_status = 'EXPIRED' WHERE driver_id = ? AND hold_status = 'ACTIVE'",
+                     (row["driver_id"],))
+        _log(conn, clock, "SESSION_ENDED", row["driver_id"], payload={"reason": f"driver {row['driver_status']}"})
         return None
     trips = active_trips(conn, row["driver_id"], clock)
     if not trips or (row["shipment_id"] and row["shipment_id"] not in {t.shipment_id for t in trips}):

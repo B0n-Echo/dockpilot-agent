@@ -334,7 +334,10 @@ def _fresh(conn, shipment, thread, text, r, key, clock, settings):
         _save_eta(conn, shipment, eta, conf, r.delay_reason, text, clock)
         return _offer(conn, shipment, thread, key, clock, settings)
     if r.intent == "ASK_SLOT_OPTIONS" and r.delay_minutes is None:
-        return _offer(conn, shipment, thread, key, clock, settings)
+        stale = latest_eta(conn, shipment, clock)[0] < now and not conn.execute(  # dp-27 (break 8b): never build on a
+            "SELECT 1 FROM facility_checkins WHERE shipment_id = ? AND gate_in_ts <= ?",  # past time: ask for a new one
+            (shipment, to_iso(now))).fetchone()
+        return _ask_eta(conn, shipment, thread, r, clock) if stale else _offer(conn, shipment, thread, key, clock, settings)
     if r.intent in BOOKING_INTENTS or eta is not None:
         return _ask_eta(conn, shipment, thread, r, clock)
     _set_state(conn, thread, "NOTHING", {}, clock)
@@ -653,8 +656,10 @@ def notify_drift(conn, items, clock, settings=SETTINGS):
                           appointment_id=d.review.new_appointment_id)
         elif d.kind == "DOCK_EVENT":
             _set_state(conn, thread, "NOTHING", {}, clock)
-            reply = Reply(True, f"{d.detail}, so your {old} booking can't go ahead, and no other slot fits. I've passed "
-                                "this to a coordinator; they'll call you.", state="NOTHING",
+            told = d.review.escalation and d.review.escalation.delivery_status == "DELIVERED"  # dp-27: never promise a call no one got
+            reply = Reply(True, f"{d.detail}, so your {old} booking can't go ahead, and I couldn't move it to another "
+                                + ("slot. I've passed this to a coordinator; they'll call you." if told else
+                                   "slot. Please call your dispatcher."), state="NOTHING",
                           escalation_id=d.review.escalation and d.review.escalation.escalation_id)
         elif d.kind == "NO_SHOW":
             reply = _offer(conn, d.shipment_id, thread, key, clock, settings,

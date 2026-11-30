@@ -65,6 +65,8 @@ The answer sheet for "what if the data is wrong?" and "what if X breaks?". Every
 
 ## 3. Gaps (honest list; each is in review-later)
 
+*Breaking it on purpose (dp-27, 29 Nov) fixed four more: a driver is always told when the warehouse is silent; "a coordinator will call" is only said when one was told; an arrival time already in the past is asked again; a driver suspended mid-chat is logged out and their holds released. Gaps it found are listed in [11_break_it.md](11_break_it.md) §3 (G1–G7).*
+
 *Drift on the web timer was built in dp-22 (2026-11-26).*
 
 | Gap | Risk | Suggested fix |

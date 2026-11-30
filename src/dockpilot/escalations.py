@@ -83,9 +83,11 @@ def create_escalation(conn, reason_code, shipment_id, clock, options_checked=(),
     """
     now = to_iso(clock.now())
     with write_transaction(conn):
+        per_booking = reason_code == "WAREHOUSE_TIMEOUT" and appointment_id  # dp-27: one case per waiting booking
         existing = conn.execute(
-            "SELECT escalation_id FROM escalations WHERE shipment_id = ? AND reason_code = ? AND status = 'OPEN'",
-            (shipment_id, reason_code),
+            "SELECT escalation_id FROM escalations WHERE shipment_id = ? AND reason_code = ? AND status = 'OPEN'"
+            + (" AND appointment_id = ?" if per_booking else ""),
+            (shipment_id, reason_code, *([appointment_id] if per_booking else [])),
         ).fetchone()
         if existing:
             return get_escalation(conn, existing["escalation_id"])

@@ -114,3 +114,21 @@ def test_booking_the_slot_the_truck_already_has_is_refused_not_a_crash(conn, clo
     group = place_hold(conn, "SHP1013", ["SLOT-JAI-018"], "own-slot", clock).hold.group_id
     r = convert_hold(conn, group, clock)
     assert not r.ok and r.reasons[0].code == "SLOT_TAKEN"
+
+
+def test_timeout_goes_to_the_new_request_not_the_booking_it_replaces(conn, clock):
+    """Break 4 (dp-27): SHP1013 asks to replace APT1013A; after 30 min the case names the new request only."""
+    r = convert_hold(conn, place_hold(conn, "SHP1013", ["SLOT-JAI-019"], "req-1013", clock).hold.group_id, clock)
+    clock.advance(minutes=31)
+    mine = [e for e in check_warehouse_timeouts(conn, clock, out=io.StringIO()) if e.shipment_id == "SHP1013"]
+    assert [e.appointment_id for e in mine] == [r.appointment_id]
+
+
+def test_new_request_gets_its_own_case_even_if_the_old_booking_already_has_one(conn, clock):
+    """Break 4 (dp-27): APT1013A is escalated first; a later replacement request still gets a case of its own."""
+    clock.advance(minutes=18)  # APT1013A was requested at 09:32
+    old = [e for e in check_warehouse_timeouts(conn, clock, out=io.StringIO()) if e.shipment_id == "SHP1013"]
+    r = convert_hold(conn, place_hold(conn, "SHP1013", ["SLOT-JAI-019"], "req-1013", clock).hold.group_id, clock)
+    clock.advance(minutes=31)
+    new = [e for e in check_warehouse_timeouts(conn, clock, out=io.StringIO()) if e.shipment_id == "SHP1013"]
+    assert [e.appointment_id for e in old] == ["APT1013A"] and [e.appointment_id for e in new] == [r.appointment_id]

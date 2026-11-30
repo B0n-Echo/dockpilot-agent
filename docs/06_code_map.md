@@ -46,12 +46,12 @@ The message before was "I am late by one hour.", so the agent is waiting for an 
 | # | Where | In | Out | Database | Trace step |
 |---|---|---|---|---|---|
 | 1 | [webapp.py:107](../src/dockpilot/webapp.py#L107) `chat_post` | `{"text": …}` + session cookie | calls the agent | — | — |
-| 2 | [conversation.py:480](../src/dockpilot/conversation.py#L480) `handle_message` | session id, text | `Reply` (text + state) | `trace_turns` +1, `trace_spans` +9 | **driver message** (the turn) |
+| 2 | [conversation.py:483](../src/dockpilot/conversation.py#L483) `handle_message` | session id, text | `Reply` (text + state) | `trace_turns` +1, `trace_spans` +9 | **driver message** (the turn) |
 | 3 | [auth.py:203](../src/dockpilot/auth.py#L203) `get_session` | session id | driver DRV013, trip SHP1013 (or "log in again") | — | login check |
 | 4 | [conversation.py:83](../src/dockpilot/conversation.py#L83) `_resend` | the text | no: not a repeat | — | same message again? |
-| 5 | [conversation.py:471](../src/dockpilot/conversation.py#L471) `_read` → [llm_reader.py:92](../src/dockpilot/llm_reader.py#L92) `read_message_ai` | text, time sent | `Reading`: ETA_UPDATE, 11:30, MEDIUM | — | read the message (+ AI model call, when the AI is on) |
+| 5 | [conversation.py:474](../src/dockpilot/conversation.py#L474) `_read` → [llm_reader.py:92](../src/dockpilot/llm_reader.py#L92) `read_message_ai` | text, time sent | `Reading`: ETA_UPDATE, 11:30, MEDIUM | — | read the message (+ AI model call, when the AI is on) |
 | 6 | same, fallback: [reader.py:63](../src/dockpilot/reader.py#L63) `read_message` | text | the rules' `Reading` | — | (note: "rules used") |
-| 7 | [conversation.py:345](../src/dockpilot/conversation.py#L345) `_answer_eta` | Reading, "awaiting ETA" | saves the time, then offers slots | `chat_messages` +1 (driver), `eta_updates` +1 | answer to the time question |
+| 7 | [conversation.py:348](../src/dockpilot/conversation.py#L348) `_answer_eta` | Reading, "awaiting ETA" | saves the time, then offers slots | `chat_messages` +1 (driver), `eta_updates` +1 | answer to the time question |
 | 8 | [conversation.py:157](../src/dockpilot/conversation.py#L157) `_offer` | trip | options, or a hand-off if none fit | — | offer options |
 | 9 | [options.py:59](../src/dockpilot/options.py#L59) `find_options` → [feasibility.py:113](../src/dockpilot/feasibility.py#L113) `check_feasibility` | trip, 11:30 | 3 slots that pass all 15 rules: D2 12:00, D4 12:00, D1 13:00 | — | slot search |
 | 10 | [allocation.py:85](../src/dockpilot/allocation.py#L85) `request_slot` | best slot (D2 12:00) | normal day → first wins | `slot_requests` +1 | who gets it (D7) |
@@ -65,7 +65,7 @@ The message before was "I am late by one hour.", so the agent is waiting for an 
 | Message | Path after `_read` | Database |
 |---|---|---|
 | "I am late by one hour." (first) | [conversation.py:322](../src/dockpilot/conversation.py#L322) `_fresh` → [conversation.py:284](../src/dockpilot/conversation.py#L284) `_ask_eta`: a delay but no clock time, so ask (R7) | `chat_threads` +1, `chat_messages` +2, `conversation_state` +1 |
-| "1" (after) | [conversation.py:361](../src/dockpilot/conversation.py#L361) `_answer_choice` → [bookings.py:50](../src/dockpilot/bookings.py#L50) `convert_hold`: the hold becomes a booking request | `appointments` +1 (pending), `events` +1, `chat_messages` +2, `slot_holds` ~ |
+| "1" (after) | [conversation.py:364](../src/dockpilot/conversation.py#L364) `_answer_choice` → [bookings.py:50](../src/dockpilot/bookings.py#L50) `convert_hold`: the hold becomes a booking request | `appointments` +1 (pending), `events` +1, `chat_messages` +2, `slot_holds` ~ |
 
 ### 2b. Warehouse confirm: the yard staff click Confirm
 
@@ -73,7 +73,7 @@ The message before was "I am late by one hour.", so the agent is waiting for an 
 |---|---|---|---|---|---|
 | 1 | [webapp.py:157](../src/dockpilot/webapp.py#L157) `warehouse_confirm` | `{"appointment_id": …}` + staff password | `{"told_driver": true}` | `trace_turns` +1, `trace_spans` +3 | **warehouse confirms** (the turn) |
 | 2 | [bookings.py:91](../src/dockpilot/bookings.py#L91) `confirm_booking` | appointment id | booking confirmed, with the warehouse's reference | `appointments` ~ (CONFIRMED), `events` +1 | warehouse confirms |
-| 3 | [conversation.py:526](../src/dockpilot/conversation.py#L526) `notify_booking_result` | appointment id | posts into the driver's chat | `chat_messages` +1 | tell the driver the warehouse's answer |
+| 3 | [conversation.py:529](../src/dockpilot/conversation.py#L529) `notify_booking_result` | appointment id | posts into the driver's chat | `chat_messages` +1 | tell the driver the warehouse's answer |
 
 ### 2c. Timer tick: the first tick of the day
 
@@ -82,11 +82,11 @@ The timer thread [webapp.py:289](../src/dockpilot/webapp.py#L289) `_timer` calls
 | # | Where | Job | In the run | Database | Trace step |
 |---|---|---|---|---|---|
 | 1 | [holds.py:131](../src/dockpilot/holds.py#L131) `expire_holds` | Release holds past their time | none due | `slot_holds` ~ when due | expire holds |
-| 2 | [lifecycle.py:156](../src/dockpilot/lifecycle.py#L156) `check_drift` → [lifecycle.py:101](../src/dockpilot/lifecycle.py#L101) `handle_dock_event` | Dock events, no-shows, new arrival times recorded outside the chat | 2 bookings rebooked (slot search → hold → booking request each) | `slot_holds` +3, `appointments` +2, `events` +7 | drift check (+ slot search, hold the slot, booking request) |
-| 3 | [conversation.py:635](../src/dockpilot/conversation.py#L635) `notify_drift` | Tell drivers whose chat is open and idle | nobody chatting | `chat_messages` +1 per driver told | tell drivers about drift |
-| 4 | [allocation.py:110](../src/dockpilot/allocation.py#L110) `settle_requests` → [conversation.py:589](../src/dockpilot/conversation.py#L589) `notify_allocation` | Rush hour: pick the winner after the 30 s window, tell the drivers | no contest | `slot_requests` ~ | settle rush-hour rivals, tell rush-hour drivers who won |
-| 5 | [bookings.py:120](../src/dockpilot/bookings.py#L120) `check_warehouse_timeouts` → [conversation.py:609](../src/dockpilot/conversation.py#L609) `notify_warehouse_timeout` | No warehouse answer in 30 min → coordinator, driver told once | none | `escalations` +1 when due | tell drivers: warehouse too slow |
-| 6 | [conversation.py:548](../src/dockpilot/conversation.py#L548) `check_silent_drivers` | Nudge after 5 min of silence, close after 10 | none | `chat_messages` +1, `chat_threads` ~ when due | silent drivers (nudge / close) |
+| 2 | [lifecycle.py:163](../src/dockpilot/lifecycle.py#L163) `check_drift` → [lifecycle.py:101](../src/dockpilot/lifecycle.py#L101) `handle_dock_event` | Dock events, no-shows, new arrival times recorded outside the chat | 2 bookings rebooked (slot search → hold → booking request each) | `slot_holds` +3, `appointments` +2, `events` +7 | drift check (+ slot search, hold the slot, booking request) |
+| 3 | [conversation.py:638](../src/dockpilot/conversation.py#L638) `notify_drift` | Tell drivers whose chat is open and idle | nobody chatting | `chat_messages` +1 per driver told | tell drivers about drift |
+| 4 | [allocation.py:110](../src/dockpilot/allocation.py#L110) `settle_requests` → [conversation.py:592](../src/dockpilot/conversation.py#L592) `notify_allocation` | Rush hour: pick the winner after the 30 s window, tell the drivers | no contest | `slot_requests` ~ | settle rush-hour rivals, tell rush-hour drivers who won |
+| 5 | [bookings.py:120](../src/dockpilot/bookings.py#L120) `check_warehouse_timeouts` → [conversation.py:612](../src/dockpilot/conversation.py#L612) `notify_warehouse_timeout` | No warehouse answer in 30 min → coordinator, driver told once | none | `escalations` +1 when due | tell drivers: warehouse too slow |
+| 6 | [conversation.py:551](../src/dockpilot/conversation.py#L551) `check_silent_drivers` | Nudge after 5 min of silence, close after 10 | none | `chat_messages` +1, `chat_threads` ~ when due | silent drivers (nudge / close) |
 
 All of it is one turn: `trace_turns` +1, `trace_spans` +15 in the run.
 

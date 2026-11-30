@@ -35,3 +35,5 @@
 | **Login abuse** (someone using a driver's number) | Real for the demo login | The login limit, and the trip check on every message; a real code route closes the gap | A channel for codes (SMS / WhatsApp / email) |
 
 **Proof behind the numbers:** 197 automated checks; the 14 seeded cases replayed with 0 double bookings, 0 infeasible bookings, 100% of no-slot cases escalated with a complete record, and 71% resolved without a coordinator. The integrity race: 100 rounds of 8 programs racing for one slot gave **exactly one winner every round**; the unprotected version double-booked in every round, and the same check caught it.
+
+**Update, 29 Nov (after breaking it on purpose):** 9 deliberate breaks; the core promise held every time. Four edge bugs found and fixed with tests (the driver is now always told when the warehouse is silent; no "a coordinator will call" unless one was told; an old arrival time is asked again; a suspended driver can't book). 204 automated checks. Remaining gaps and planned fixes: [11_break_it.md](11_break_it.md).

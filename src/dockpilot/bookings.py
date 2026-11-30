@@ -121,8 +121,10 @@ def check_warehouse_timeouts(conn, clock, settings=SETTINGS, out=None):
     """Hand every booking PENDING longer than the warehouse timeout to a coordinator; return the escalations."""
     cutoff = to_iso(clock.now() - timedelta(minutes=settings.warehouse_timeout_minutes))
     late = conn.execute(
-        "SELECT appointment_id, shipment_id, slot_id, booked_at FROM appointments "
-        "WHERE appointment_status = ? AND booked_at <= ? ORDER BY booked_at", (PENDING, cutoff)).fetchall()
+        "SELECT a.appointment_id, a.shipment_id, a.slot_id, a.booked_at FROM appointments a "
+        "WHERE a.appointment_status = ? AND a.booked_at <= ? AND NOT EXISTS ("  # dp-27: the new request carries it
+        "  SELECT 1 FROM appointments n WHERE n.replaced_appointment_id = a.appointment_id AND n.appointment_status = ?) "
+        "ORDER BY a.booked_at", (PENDING, cutoff, PENDING)).fetchall()
     result = []
     for a in late:
         esc = create_escalation(

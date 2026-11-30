@@ -1,0 +1,10 @@
+# 6D: rush mode forced on (spike trigger = 1 request). Kailash (NORMAL) asks first; Manoj (HIGH) asks 10 s later.
+Kailash: Stuck in traffic, reaching 11:15
++10
+Manoj: Late, reaching 11:20
++10
+Arjun: Tyre fixed, reaching 11:10
++15
++30
++30
++30

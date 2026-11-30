@@ -72,7 +72,7 @@ Then open http://127.0.0.1:8001. More below.
 
 No web framework and no other libraries: exact versions are pinned in `uv.lock`.
 
-**Run the tests** (197 checks, about 25 seconds, all offline):
+**Run the tests** (204 checks, about 30 seconds, all offline):
 
 ```bash
 uv run pytest
@@ -199,7 +199,7 @@ Also measured:
 | `src/dockpilot/` | The code: one file per building block (see "How it works") |
 | `src/dockpilot/static/` | The two web pages (plain HTML + JavaScript) |
 | `src/dockpilot/migrations/` | DockPilot's own tables, added to a working copy of the data |
-| `tests/` | 197 checks, offline, on the real dummy data |
+| `tests/` | 204 checks, offline, on the real dummy data |
 | `data/source/` | The dataset exactly as received, with checksums |
 | `docs/` | Problem definition, data audit, decision register, and the replay output |
 | `progress/` | An internal build-progress page (`uv run python progress/server.py`) |
@@ -226,4 +226,5 @@ Also measured:
 - [Deploy on Render](docs/07_deploy_render.md) · [Cognito sign-in setup](docs/08_cognito_setup.md)
 - [Code map](docs/06_code_map.md): one picture of how the parts connect, four requests followed hop by hop (file:line, what goes in and out, what changes in the database), and which code writes and reads each table.
 - [Client readout](docs/09_client_readout.md): one page on policy, limits and risks.
+- [Break it](docs/11_break_it.md): DockPilot broken on purpose 9 ways; what held, 4 bugs fixed with tests, gaps planned next, and how to rerun each break (`scripts/break_it/`).
 - [Bad data and edge cases](docs/05_bad_data_and_edge_cases.md): what DockPilot does when the data is wrong or something breaks, with the proof for each and the honest gaps.

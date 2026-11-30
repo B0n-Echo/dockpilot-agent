@@ -9,7 +9,7 @@ from dockpilot.bookings import convert_hold
 from dockpilot.clock import to_iso
 from dockpilot.db import write_transaction
 from dockpilot.escalations import create_escalation, deliver, escalate_if_no_options
-from dockpilot.feasibility import _facility_rules, check_feasibility
+from dockpilot.feasibility import BLOCKING_DOCK_EVENTS, _facility_rules, check_feasibility
 from dockpilot.holds import place_hold
 from dockpilot.settings import SETTINGS
 
@@ -103,6 +103,8 @@ def handle_dock_event(conn, dock_event_id, clock, settings=SETTINGS, out=None):
     ev = conn.execute("SELECT * FROM dock_status_events WHERE dock_event_id = ?", (dock_event_id,)).fetchone()
     if ev is None:
         raise LookupError(f"Unknown dock event {dock_event_id}")
+    if ev["event_type"] not in BLOCKING_DOCK_EVENTS:  # dp-27 (break 5): REOPENED harms no booking
+        return []
     now = to_iso(clock.now())
     hit = conn.execute(
         f"""SELECT DISTINCT a.appointment_id, a.shipment_id, a.appointment_status
@@ -128,6 +130,11 @@ def handle_dock_event(conn, dock_event_id, clock, settings=SETTINGS, out=None):
                                   f"rehome-{a['appointment_id']}-{dock_event_id}", clock, settings)
                 if held.placed:
                     new_id = convert_hold(conn, held.hold.group_id, clock, settings).appointment_id
+            if not new_id and not esc:  # dp-27 (break 5): a failed move always reaches a person
+                esc = deliver(conn, create_escalation(
+                    conn, "NO_FEASIBLE_SLOT", a["shipment_id"], clock, appointment_id=a["appointment_id"],
+                    summary=f"{ev['event_type']} on the dock hits {a['appointment_id']}; moving it automatically "
+                            f"failed. Needs a new slot from a person."), clock, out)
         _log(conn, clock, "DOCK_EVENT_HANDLED", a["appointment_id"], a["shipment_id"], "AGENT",
              {"dock_event_id": dock_event_id, "new_appointment_id": new_id,
               "escalation_id": esc.escalation_id if esc else None})

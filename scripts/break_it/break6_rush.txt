@@ -1,0 +1,15 @@
+# 6C: rush hour. Four drivers ask within 2 minutes (spike trigger is 5 requests in 10 min)...
+Nitin: Running late, reaching 10:30
++30
+Kailash: Stuck in traffic, reaching 11:15
++30
+Arjun: Tyre fixed, reaching 11:10
++30
+Manoj: Late, reaching 11:20
+# ...then the two CRITICAL loads and a re-ask land within seconds of each other
++30
+Vikram: Delayed, reaching 10:50
++5
+Pradeep: Reaching 11:25, critical load
++5
++30
